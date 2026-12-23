@@ -5,7 +5,7 @@ import { useLanguage } from './language'
 
 export function Brand() {
   const { t } = useLanguage()
-  return <div className="brand"><img className="brand-mark" src="/pilana-mark.png" width="43" height="43" alt="" /><span><strong>{t('CHC Pilana')}</strong><small>{t('Staff Attendance')}</small></span></div>
+  return <div className="brand"><img className="brand-mark" src={`${import.meta.env.BASE_URL}pilana-mark.png`} width="43" height="43" alt="" /><span><strong>{t('CHC Pilana')}</strong><small>{t('Staff Attendance')}</small></span></div>
 }
 
 const tones = ['violet', 'blue', 'rose', 'amber', 'teal', 'sky']

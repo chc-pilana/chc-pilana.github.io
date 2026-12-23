@@ -21,15 +21,23 @@ const links = [
   { key: 'employees', label: 'Employees', icon: UsersRound },
 ]
 const emptyData = { people: [], shifts: [], open: null }
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '')
+
+function appPath() {
+  return window.location.pathname.startsWith(`${basePath}/`)
+    ? window.location.pathname.slice(basePath.length) || '/'
+    : window.location.pathname
+}
 
 function configuredPage(profile) {
-  const page = window.location.pathname === '/' ? 'overview' : window.location.pathname.slice(1)
+  const path = appPath()
+  const page = path === '/' ? 'overview' : path.slice(1)
   if (page === 'logs' || (page === 'calendar' && !profile.is_admin) || (page === 'employees' && profile.is_admin)) return page
   return 'overview'
 }
 
 function isValidPage(profile) {
-  const path = window.location.pathname
+  const path = appPath()
   if (path === '/' || path === '/overview') return true
   if (path === '/logs') return true
   if (path === '/calendar') return !profile.is_admin
@@ -40,7 +48,7 @@ function isValidPage(profile) {
 function NotFound() {
   const { t } = useLanguage()
   return <main className="not-found-page">
-    <div className="not-found-card"><Brand /><span className="not-found-code">404</span><h1>{t('Page not found')}</h1><p>{t('This address is not part of CHC Pilana Staff Attendance.')}</p><button className="button primary" onClick={() => { window.location.assign('/') }}>{t('Go to Staff Attendance')} <ArrowRight size={18} /></button></div>
+    <div className="not-found-card"><Brand /><span className="not-found-code">404</span><h1>{t('Page not found')}</h1><p>{t('This address is not part of CHC Pilana Staff Attendance.')}</p><button className="button primary" onClick={() => { window.location.assign(`${basePath}/`) }}>{t('Go to Staff Attendance')} <ArrowRight size={18} /></button></div>
   </main>
 }
 
@@ -127,7 +135,7 @@ function App() {
     return () => { alive = false; data.subscription.unsubscribe() }
   }, [retry])
 
-  if (typeof window !== 'undefined' && !['/', '/overview', '/logs', '/calendar', '/employees'].includes(window.location.pathname)) return <NotFound />
+  if (typeof window !== 'undefined' && !['/', '/overview', '/logs', '/calendar', '/employees'].includes(appPath())) return <NotFound />
   if (profile && !isValidPage(profile)) return <NotFound />
   if (pending) return <main className="loading-page"><Brand /><p role="status">{t('Opening attendance portal…')}</p></main>
   if (recovery && !profile) return <main className="loading-page"><Brand /><p role="alert">{errorText(recovery)}</p><button className="button primary" onClick={() => { setPending(true); setRetry((value) => value + 1) }}>{t('Retry')}</button></main>
@@ -140,7 +148,7 @@ function App() {
       sessionStorage.removeItem('pilana-preview-role')
       setProfile(null)
     }
-    if (window.location.pathname !== '/') window.history.replaceState({}, '', '/')
+    if (appPath() !== '/') window.history.replaceState({}, '', `${basePath}/`)
   }} />
 }
 
@@ -153,7 +161,7 @@ function Sidebar({ profile, page, navigate, open, close, dialog, signOut }) {
       <div className="nav-group">
         <div className="nav-label">{t('Workspace')}</div>
         <nav aria-label={t('Main navigation')}>
-          {links.filter(({ key }) => profile.is_admin ? key !== 'calendar' : key !== 'employees').map(({ key, label, icon: Icon }) => <a key={key} href={key === 'overview' ? '/' : `/${key}`} onClick={(event) => { event.preventDefault(); navigate(key) }} className={page === key ? 'nav-active' : ''} aria-current={page === key ? 'page' : undefined}><Icon size={19} strokeWidth={1.8} />{t(key === 'logs' && !profile.is_admin ? 'My shifts' : label)}{page === key && <span className="nav-dot" />}</a>)}
+          {links.filter(({ key }) => profile.is_admin ? key !== 'calendar' : key !== 'employees').map(({ key, label, icon: Icon }) => <a key={key} href={key === 'overview' ? `${basePath}/` : `${basePath}/${key}`} onClick={(event) => { event.preventDefault(); navigate(key) }} className={page === key ? 'nav-active' : ''} aria-current={page === key ? 'page' : undefined}><Icon size={19} strokeWidth={1.8} />{t(key === 'logs' && !profile.is_admin ? 'My shifts' : label)}{page === key && <span className="nav-dot" />}</a>)}
         </nav>
       </div>
       <div className="sidebar-bottom">
@@ -322,7 +330,7 @@ function Portal({ profile, onSignOut }) {
   }, [toast])
 
   function navigate(next) {
-    window.history.pushState({}, '', next === 'overview' ? '/' : `/${next}`)
+    window.history.pushState({}, '', next === 'overview' ? `${basePath}/` : `${basePath}/${next}`)
     setPage(next)
     setTablePage(0)
     setNavOpen(false)
