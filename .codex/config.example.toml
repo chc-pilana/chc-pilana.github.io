@@ -1,0 +1,8 @@
+[shell_environment_policy]
+inherit = "core"
+
+[shell_environment_policy.set]
+# SUPABASE_ACCESS_TOKEN = ""
+
+[mcp_servers.supabase]
+url = "https://mcp.supabase.com/mcp?project_ref=eyqsdvuotfrszmpijxsp&read_only=true&features=database,docs"

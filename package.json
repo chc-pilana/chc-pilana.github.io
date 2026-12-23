@@ -1,0 +1,28 @@
+{
+  "name": "chc-pilana-attendance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "dev:demo": "vite --host 127.0.0.1 --mode demo",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "supabase:link": "node scripts/link-supabase.mjs",
+    "staff:activate": "node --env-file-if-exists=.env.admin scripts/add-staff.mjs",
+    "staff:provision": "node --env-file-if-exists=.env.admin scripts/staff-onboarding.mjs provision",
+    "staff:passwords:simplify": "node --env-file-if-exists=.env.admin scripts/staff-onboarding.mjs simplify",
+    "staff:passwords:mark-temporary": "node --env-file-if-exists=.env.admin scripts/staff-onboarding.mjs mark-temporary",
+    "staff:password": "node scripts/staff-onboarding.mjs password"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.109.0",
+    "lucide-react": "0.562.0",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "supabase": "^2.122.1",
+    "vite": "6.4.6"
+  }
+}

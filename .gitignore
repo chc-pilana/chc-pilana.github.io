@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.admin.example
+/.codex/config.toml
+/.staff-onboarding.dpapi.json
+/.staff-onboarding.dpapi.json.pending
+supabase/.temp/
+supabase/.branches/
+*.log
