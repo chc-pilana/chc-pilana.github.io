@@ -134,9 +134,9 @@ export function CaptureDialog({ action, profile, onClose, onSaved }) {
     }
   }
 
-  return <Dialog title={t(title)} onClose={onClose} locked={busy}>
+  return <Dialog title={t(title)} onClose={onClose} locked={busy} fullScreen>
     <p className="dialog-copy">{t(action === 'start' ? 'Take a photo at the hospital gate to record your check-in.' : 'Take a photo at the hospital gate to record your check-out.')}</p>
-    <div className="capture-view">
+    <div className={`capture-view${capture ? ' capture-view-review' : ''}`}>
       {capture ? <img src={capture.preview} alt={t('Your captured attendance photo')} /> : stream ? <video ref={video} autoPlay muted playsInline onPlaying={() => setReady(true)} /> : <div className="camera-placeholder"><Camera size={35} /><span>{t('Camera preview')}</span></div>}
     </div>
     {capture && <p className="capture-timestamp">{t('Photo taken at {time} IST on {date}', { time: time(capture.takenAt, true), date: date(capture.takenAt) })}</p>}

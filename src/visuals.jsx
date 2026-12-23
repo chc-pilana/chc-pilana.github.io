@@ -16,7 +16,7 @@ export function Avatar({ person, index }) {
   return <span className={`avatar ${tones[tone % tones.length]}`} aria-hidden="true">{initials(personName(person))}</span>
 }
 
-export function Dialog({ title, children, onClose, locked = false, wide = false }) {
+export function Dialog({ title, children, onClose, locked = false, wide = false, fullScreen = false }) {
   const { t } = useLanguage()
   const ref = useRef(null)
   useEffect(() => {
@@ -24,7 +24,7 @@ export function Dialog({ title, children, onClose, locked = false, wide = false 
     dialog.showModal()
     return () => dialog.close()
   }, [])
-  return <dialog ref={ref} className={`dialog${wide ? ' dialog-wide' : ''}`} aria-label={title} onCancel={(event) => { event.preventDefault(); if (!locked) onClose() }} onClick={(event) => { if (event.target === event.currentTarget && !locked) onClose() }}>
+  return <dialog ref={ref} className={`dialog${wide ? ' dialog-wide' : ''}${fullScreen ? ' dialog-fullscreen' : ''}`} aria-label={title} onCancel={(event) => { event.preventDefault(); if (!locked) onClose() }} onClick={(event) => { if (event.target === event.currentTarget && !locked) onClose() }}>
     <section className="dialog-content">
       <header className="dialog-header"><h2>{title}</h2><button type="button" className="icon-button" aria-label={t('Close dialog')} disabled={locked} onClick={onClose}><X size={21} /></button></header>
       {children}
