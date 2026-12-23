@@ -35,8 +35,8 @@ Deno.serve(async (request) => {
   const password = typeof fields?.password === 'string' ? fields.password : ''
   const mode = fields?.mode ?? 'activate'
 
-  if (!serial || !['activate', 'reset'].includes(mode) || password.length < 12 || new TextEncoder().encode(password).length > 72) {
-    return json({ error: 'Enter an employee ID and a password of at least 12 characters and at most 72 bytes.' }, 400)
+  if (!serial || !['activate', 'reset'].includes(mode) || password.length < 6 || new TextEncoder().encode(password).length > 72) {
+    return json({ error: 'Enter an employee ID and a password of at least 6 characters and at most 72 bytes.' }, 400)
   }
   const { data: employee, error: employeeError } = await service.from('employees').select('active,auth_user_id').eq('employee_number', serial).maybeSingle()
   if (employeeError) return json({ error: 'The employee record could not be checked.' }, 500)

@@ -305,8 +305,8 @@ export function AccountDialog({ profile, onClose, onSaved }) {
     <p className="dialog-copy"><strong>{personName(profile)}</strong> · #{profile.employee_number} · {designation(profile)}</p>
     {supabase ? <form className="form" onSubmit={submit}>
       <label>{t('Current password')}<input name="current" type="password" autoComplete="current-password" required /></label>
-      <label>{t('New password')}<input name="password" type="password" minLength={12} maxLength={72} autoComplete="new-password" required /></label>
-      <label>{t('Confirm password')}<input name="confirm" type="password" minLength={12} maxLength={72} autoComplete="new-password" required /></label>
+      <label>{t('New password')}<input name="password" type="password" minLength={6} maxLength={72} autoComplete="new-password" required /></label>
+      <label>{t('Confirm password')}<input name="confirm" type="password" minLength={6} maxLength={72} autoComplete="new-password" required /></label>
       {error && <p className="form-error" role="alert">{errorText(error)}</p>}
       <div className="dialog-actions"><button className="button primary" disabled={busy}><LockKeyhole size={16} /> {t(busy ? 'Saving…' : 'Change password')}</button></div>
     </form> : <p className="dialog-copy">{t('You are using a sample staff account.')}</p>}

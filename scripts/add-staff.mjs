@@ -21,7 +21,7 @@ try {
   if (!employee.auth_user_id && reset) throw new Error('This employee does not have a login to reset.')
   console.log(`${reset ? 'Resetting the password for' : 'Setting up'} employee ${serial} (${employee.full_name}).`)
   const password = await prompt('Initial password (hidden): ', { hidden: true })
-  if (password.length < 12 || Buffer.byteLength(password) > 72) throw new Error('Choose at least 12 characters and at most 72 bytes.')
+  if (password.length < 6 || Buffer.byteLength(password) > 72) throw new Error('Choose at least 6 characters and at most 72 bytes.')
   const confirmation = await prompt('Confirm password (hidden): ', { hidden: true })
   if (password !== confirmation) throw new Error('The passwords did not match.')
 
