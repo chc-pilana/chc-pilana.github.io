@@ -3,12 +3,12 @@ import { createRoot } from 'react-dom/client'
 import {
   ArrowDownToLine, ArrowLeft, ArrowRight, CalendarDays, Camera, Check, ChevronDown, ChevronLeft, ChevronRight,
   CircleCheck, CircleHelp, Clock3, DoorClosed, DoorOpen, Eye, EyeOff, History, LayoutDashboard, ListFilter,
-  LogOut, MapPin, Menu, Search, ShieldCheck, UserRound, UserRoundCheck, UserRoundMinus, UsersRound, X,
+  LogOut, MapPin, Menu, ShieldCheck, UserRound, UserRoundCheck, UserRoundMinus, UsersRound, X,
 } from 'lucide-react'
 import { bounds, dayKey, downloadCsv, previewProfile, readDashboard, shiftStatus, staffProfile, supabase, timeZone } from './data'
 import { employeeLogin, employeeNumber } from '../supabase/functions/_shared/employee-login.mjs'
 import { LanguageProvider, PreferenceControls, useLanguage } from './language'
-import { hindiDesignation, hindiName } from './hindi-text'
+import { employeeFilter, SearchBox } from './employee-search'
 import { Avatar, Brand, CampusArt } from './visuals'
 import { AccountDialog, CaptureDialog, EmployeeDialog, EmployeeLoginDialog, EmployeeStatusDialog, HelpDialog, PasswordHelpDialog, ShiftDialog } from './dialogs'
 import { AdminBreakdown, CalendarPage } from './attendance'
@@ -228,11 +228,6 @@ function Status({ value }) {
   return <span className={`status ${['Completed', 'Active'].includes(value) ? 'status-green' : ['On duty', 'Login pending'].includes(value) ? 'status-amber' : 'status-neutral'}`}><span />{t(value)}</span>
 }
 
-function SearchBox({ value, change, label = 'Search employees' }) {
-  const { t } = useLanguage()
-  return <label className="search-box"><Search size={17} /><input type="search" aria-label={t(label)} placeholder={`${t(label)}…`} value={value} onChange={(event) => change(event.target.value)} /></label>
-}
-
 function AttendanceTable({ rows, isAdmin, reportEnd, now, select, loading }) {
   const { t, time, date, hours, personName, designation } = useLanguage()
   return <div className="table-wrap"><table>
@@ -257,19 +252,11 @@ function Pager({ page, total, size, change, noun = 'records' }) {
   return <div className="pagination"><span>{total ? t('Showing {first}–{last} of {total} {noun}', { first: page * size + 1, last: Math.min((page + 1) * size, total), total, noun: t(noun) }) : `0 ${t(noun)}`}</span><div><button className="icon-button" aria-label={t('Previous page')} disabled={page === 0} onClick={() => change(page - 1)}><ChevronLeft size={18} /></button><button className="icon-button" aria-label={t('Next page')} disabled={(page + 1) * size >= total} onClick={() => change(page + 1)}><ChevronRight size={18} /></button></div></div>
 }
 
-function employeeMatches(person, query) {
-  if (!query) return true
-  const digits = employeeNumber(query.replace(/^#/, ''))
-  if (digits) return person.employee_number === digits
-  const fields = [person.full_name, person.department, hindiName(person.full_name), hindiDesignation(person.department)]
-  return fields.some((field) => field.toLowerCase().includes(query))
-}
-
 function EmployeeTable({ people, select }) {
   const { t, personName, designation } = useLanguage()
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
-  const filtered = people.filter((person) => employeeMatches(person, search.trim().toLowerCase())).sort((a, b) => a.employee_number - b.employee_number)
+  const filtered = people.filter(employeeFilter(search)).sort((a, b) => a.employee_number - b.employee_number)
   const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / 10) - 1))
   return <section className="panel">
     <header className="panel-header"><div><h2>{t('Staff directory')}</h2><p>{t('{count} staff records', { count: people.length })}</p></div><SearchBox value={search} change={(value) => { setSearch(value); setPage(0) }} /></header>
@@ -345,10 +332,10 @@ function Portal({ profile, onSignOut }) {
   }
 
   const peopleById = new Map(data.people.map((person) => [person.id, person]))
-  const normalizedSearch = search.trim().toLowerCase()
+  const matchesEmployee = employeeFilter(search)
   const rows = data.shifts.map((shift) => ({ shift, person: peopleById.get(shift.employee_id) })).filter(({ shift, person }) => {
     if (!person) return false
-    return employeeMatches(person, normalizedSearch) && (statusFilter === 'all' || shiftStatus(shift, reportEnd) === statusFilter)
+    return matchesEmployee(person) && (statusFilter === 'all' || shiftStatus(shift, reportEnd) === statusFilter)
   }).sort((a, b) => isOverview ? a.shift.started_at.localeCompare(b.shift.started_at) : b.shift.started_at.localeCompare(a.shift.started_at))
   const currentPage = Math.min(tablePage, Math.max(0, Math.ceil(rows.length / 10) - 1))
   const visibleRows = isOverview ? rows.slice(0, 5) : rows.slice(currentPage * 10, (currentPage + 1) * 10)

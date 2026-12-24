@@ -64,6 +64,7 @@ const hindi = {
   'Inactive': 'निष्क्रिय',
   'Login pending': 'लॉगिन बनाना बाकी',
   'Search employees': 'कर्मचारी खोजें',
+  'Search by name, ID or designation': 'नाम, क्रमांक या पद से खोजें',
   'Check-in': 'आगमन',
   'Check-out': 'प्रस्थान',
   'Shift hours': 'शिफ्ट के घंटे',

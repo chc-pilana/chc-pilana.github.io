@@ -3,6 +3,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Clock3, UsersRound } from 'lucid
 import { bounds, dayKey, readEmployeeShifts, timeZone } from './data'
 import { useLanguage } from './language'
 import { Avatar } from './visuals'
+import { employeeFilter, SearchBox } from './employee-search'
 
 export function CalendarPage({ profile, refresh, showDay }) {
   const { t, date, time, locale, hours, errorText } = useLanguage()
@@ -58,6 +59,7 @@ export function CalendarPage({ profile, refresh, showDay }) {
 export function AdminBreakdown({ people, shifts, today, now }) {
   const { t, personName, designation, hours } = useLanguage()
   const [section, setSection] = useState('hours')
+  const [search, setSearch] = useState('')
   const [start, end] = bounds(today)
   const min = Date.parse(start)
   const max = Math.min(Date.parse(end), now.getTime())
@@ -69,11 +71,26 @@ export function AdminBreakdown({ people, shifts, today, now }) {
   const workers = people.filter((person) => byPerson.has(person.id)).sort((a, b) => byPerson.get(b.id) - byPerson.get(a.id))
   const missing = people.filter((person) => person.active && !byPerson.has(person.id))
   const total = Array.from(byPerson.values()).reduce((sum, value) => sum + value, 0)
-  const rows = section === 'hours' ? workers : missing
+  const rows = (section === 'hours' ? workers : missing).filter(employeeFilter(search))
   return <section className="panel admin-breakdown" aria-label={t('Team attendance breakdown')}>
     <header className="panel-header"><div><h2>{t('Team attendance breakdown')}</h2><p>{t('{hours} worked today across all staff', { hours: hours(0, total) })}</p></div></header>
-    <div className="breakdown-tabs"><button type="button" className="button secondary" aria-pressed={section === 'hours'} onClick={() => setSection('hours')}><Clock3 size={17} /> {t('Hours by employee')}</button><button type="button" className="button secondary" aria-pressed={section === 'missing'} onClick={() => setSection('missing')}><UsersRound size={17} /> {t('No check-in')}</button></div>
-    {rows.length ? <ul className="breakdown-list">{rows.map((person) => <li key={person.id}><Avatar person={person} /><div><strong>{personName(person)}</strong><small>#{person.employee_number} · {designation(person)}</small></div>{section === 'hours' && <b>{hours(0, byPerson.get(person.id))}</b>}</li>)}</ul> : <p className="request-message">{t(section === 'hours' ? 'No attendance records' : 'All active employees have checked in.')}</p>}
+    <div className="filters">
+      <div className="breakdown-tabs">
+        <button type="button" className={`button ${section === 'hours' ? 'primary' : 'secondary'}`} aria-pressed={section === 'hours'} onClick={() => setSection('hours')}><Clock3 size={17} /> {t('Hours by employee')}</button>
+        <button type="button" className={`button ${section === 'missing' ? 'primary' : 'secondary'}`} aria-pressed={section === 'missing'} onClick={() => setSection('missing')}><UsersRound size={17} /> {t('No check-in')}</button>
+      </div>
+      <SearchBox value={search} change={setSearch} label="Search by name, ID or designation" />
+    </div>
+    {rows.length ? <ul className="breakdown-list">
+      {rows.map((person) => <li key={person.id} className="employee-cell">
+        <Avatar person={person} />
+        <div><strong>{personName(person)}</strong><small>#{person.employee_number} · {designation(person)}</small></div>
+        {section === 'hours' && <span className="hours">{hours(0, byPerson.get(person.id))}</span>}
+      </li>)}
+    </ul> : <div className="empty-state" role="status">
+      {search.trim() ? <><strong>{t('No employees found')}</strong><p>{t('Try a different name, employee ID, or designation.')}</p></> :
+        <strong>{t(section === 'hours' ? 'No attendance records' : 'All active employees have checked in.')}</strong>}
+    </div>}
   </section>
 }
 
