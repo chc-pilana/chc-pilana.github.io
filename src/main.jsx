@@ -5,7 +5,7 @@ import {
   CircleCheck, CircleHelp, Clock3, DoorClosed, DoorOpen, Eye, EyeOff, History, LayoutDashboard, ListFilter,
   LogOut, MapPin, Menu, ShieldCheck, UserRound, UserRoundCheck, UserRoundMinus, UsersRound, X,
 } from 'lucide-react'
-import { bounds, dayKey, downloadCsv, previewProfile, readDashboard, shiftStatus, staffProfile, supabase, timeZone } from './data'
+import { bounds, clearPhotoCache, dayKey, downloadCsv, previewProfile, readDashboard, shiftStatus, staffProfile, supabase, timeZone } from './data'
 import { employeeLogin, employeeNumber } from '../supabase/functions/_shared/employee-login.mjs'
 import { LanguageProvider, PreferenceControls, useLanguage } from './language'
 import { employeeFilter, SearchBox } from './employee-search'
@@ -105,6 +105,7 @@ function App() {
     let request = 0
     let knownId = null
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      clearPhotoCache()
       const id = session?.user?.id || null
       if (id && id === knownId) return
       knownId = id

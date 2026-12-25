@@ -175,13 +175,50 @@ export async function saveAttendance(profile, action, capture) {
   if (error) throw error
 }
 
-export async function readPhoto(path) {
-  if (!path || !supabase) return path
-  const { data, error } = await supabase.storage.from('attendance-photos').createSignedUrl(path, 120)
-  if (error) throw error
-  return data.signedUrl
+const photoCache = new Map()
+const photoRequests = new Map()
+let photoCacheGeneration = 0
+const photoCacheTtl = 60_000
+const photoCacheLimit = 50
+
+function evictPhoto(path) {
+  const entry = photoCache.get(path)
+  if (!entry) return
+  clearTimeout(entry.timer)
+  URL.revokeObjectURL(entry.url)
+  photoCache.delete(path)
 }
 
+export function clearPhotoCache() {
+  photoCacheGeneration += 1
+  photoRequests.clear()
+  for (const path of photoCache.keys()) evictPhoto(path)
+}
+
+async function loadPhoto(path, generation, expiresAt) {
+  const { data, error } = await supabase.storage.from('attendance-photos').createSignedUrl(path, 120)
+  if (error) throw error
+  const response = await fetch(data.signedUrl, { cache: 'no-store' })
+  if (!response.ok) throw new Error('Failed to load photo')
+  const blob = await response.blob()
+  if (generation !== photoCacheGeneration || Date.now() >= expiresAt) throw new Error('Photo session expired')
+  while (photoCache.size >= photoCacheLimit) evictPhoto(photoCache.keys().next().value)
+  const url = URL.createObjectURL(blob)
+  const timer = setTimeout(() => { if (photoCache.get(path)?.url === url) evictPhoto(path) }, Math.max(0, expiresAt - Date.now()))
+  photoCache.set(path, { url, timer, expiresAt })
+  return url
+}
+export async function readPhoto(path) {
+  if (!path || !supabase) return path
+  const cached = photoCache.get(path)
+  if (cached && cached.expiresAt > Date.now()) return cached.url; if (cached) evictPhoto(path)
+  if (photoRequests.has(path)) return photoRequests.get(path)
+  const generation = photoCacheGeneration
+  const expiresAt = Date.now() + photoCacheTtl
+  const request = loadPhoto(path, generation, expiresAt)
+  photoRequests.set(path, request)
+  return request.finally(() => { if (photoRequests.get(path) === request) photoRequests.delete(path) })
+}
 export async function addEmployee(details) {
   if (supabase) {
     const { data, error } = await supabase.rpc('add_attendance_employee', { p_full_name: details.full_name, p_designation: details.department })
