@@ -4,6 +4,22 @@ import { dateLabel, duration, timeLabel } from './data'
 import { hindiDesignation, hindiName } from './hindi-text'
 
 const hindi = {
+  'Shift started on {date} at {time} IST. End it before starting another.': 'शिफ्ट {date} को {time} बजे (IST) शुरू हुई। दूसरी शुरू करने से पहले इसे समाप्त करें।',
+  'No open shift. Start a shift when you arrive.': 'कोई शिफ्ट जारी नहीं है। आने पर शिफ्ट शुरू करें।',
+  'Attendance actions are unavailable until records load successfully.': 'रिकॉर्ड सफलतापूर्वक लोड होने तक शिफ्ट दर्ज नहीं की जा सकती।',
+  'Staff with shifts overlapping today': 'आज के दौरान ड्यूटी पर रहे कर्मचारी',
+  'Since {date} at {time} IST': '{date} को {time} बजे (IST) से',
+  'Hours worked today': 'आज काम किए घंटे',
+  'Time worked since midnight IST': 'आज रात 12 बजे (IST) से काम का समय',
+  'Includes overnight shifts. Shift hours run from check-in to check-out, or up to the end of the selected day. Daily totals count only time within that day.': 'इसमें रात से जारी शिफ्टें भी हैं। शिफ्ट के घंटे आगमन से प्रस्थान या चुने हुए दिन के अंत तक हैं। दैनिक कुल में केवल उस दिन का समय गिना जाता है।',
+  'Check-out photo will appear when the shift ends.': 'शिफ्ट समाप्त होने पर प्रस्थान की फ़ोटो दिखाई देगी।',
+  'No photo was recorded for this action.': 'इस कार्रवाई के लिए कोई फ़ोटो दर्ज नहीं की गई थी।',
+  'Retry {label} photo': '{label} की फ़ोटो फिर लोड करें',
+  'An employee ID is assigned automatically. Next, a login and initial password will be generated. Share them privately with the employee.': 'कर्मचारी क्रमांक अपने आप मिलेगा। इसके बाद लॉगिन और प्रारंभिक पासवर्ड बनाया जाएगा। इन्हें कर्मचारी को निजी रूप से बताएँ।',
+  'Enter the full name using English letters, spaces, apostrophes, dots or hyphens.': 'पूरा नाम अंग्रेज़ी अक्षरों, स्पेस, अपॉस्ट्रॉफ़ी, बिंदु या हाइफ़न से लिखें।',
+  'Enter a designation in English, such as Staff Nurse.': 'पदनाम अंग्रेज़ी में लिखें, जैसे Staff Nurse।',
+  'Their current password will stop working. Share the temporary password privately and ask them to change it from Your account.': 'उनका वर्तमान पासवर्ड काम करना बंद कर देगा। अस्थायी पासवर्ड निजी रूप से बताएँ और उन्हें आपका खाता में जाकर इसे बदलने को कहें।',
+  'Allow camera and location access in your browser site settings. If access is blocked, update the permissions and try again. A missing location is flagged for review; you can still confirm your photo.': 'ब्राउज़र की साइट सेटिंग में कैमरे और स्थान की अनुमति दें। अनुमति बंद हो तो उसे बदलकर फिर कोशिश करें। स्थान न मिलने पर समीक्षा के लिए फ़्लैग लगेगा; आप फिर भी फ़ोटो की पुष्टि कर सकते हैं।',
   'CHC Pilana': 'सीएचसी पिलाना',
   'Staff Attendance': 'कर्मचारी उपस्थिति',
   'Staff attendance portal': 'कर्मचारी उपस्थिति पोर्टल',

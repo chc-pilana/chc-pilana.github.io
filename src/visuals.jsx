@@ -21,8 +21,15 @@ export function Dialog({ title, children, onClose, locked = false, wide = false,
   const ref = useRef(null)
   useEffect(() => {
     const dialog = ref.current
+    const trigger = document.activeElement
     dialog.showModal()
-    return () => dialog.close()
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      dialog.close()
+      document.body.style.overflow = previousOverflow
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true })
+    }
   }, [])
   return <dialog ref={ref} className={`dialog${wide ? ' dialog-wide' : ''}${fullScreen ? ' dialog-fullscreen' : ''}`} aria-label={title} onCancel={(event) => { event.preventDefault(); if (!locked) onClose() }} onClick={(event) => { if (event.target === event.currentTarget && !locked) onClose() }}>
     <section className="dialog-content">

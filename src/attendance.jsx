@@ -4,6 +4,7 @@ import { bounds, dayKey, readEmployeeShifts, timeZone } from './data'
 import { useLanguage } from './language'
 import { Avatar } from './visuals'
 import { employeeFilter, SearchBox } from './employee-search'
+import { dailyShiftMilliseconds } from './attendance-time.mjs'
 
 export function CalendarPage({ profile, refresh, showDay }) {
   const { t, date, time, locale, hours, errorText } = useLanguage()
@@ -60,13 +61,10 @@ export function AdminBreakdown({ people, shifts, today, now }) {
   const { t, personName, designation, hours } = useLanguage()
   const [section, setSection] = useState('hours')
   const [search, setSearch] = useState('')
-  const [start, end] = bounds(today)
-  const min = Date.parse(start)
-  const max = Math.min(Date.parse(end), now.getTime())
   const byPerson = new Map()
   for (const shift of shifts) {
-    const duration = Math.min(max, shift.ended_at ? Date.parse(shift.ended_at) : max) - Math.max(min, Date.parse(shift.started_at))
-    byPerson.set(shift.employee_id, (byPerson.get(shift.employee_id) || 0) + Math.max(0, duration))
+    const duration = dailyShiftMilliseconds(shift, today, now)
+    byPerson.set(shift.employee_id, (byPerson.get(shift.employee_id) || 0) + duration)
   }
   const workers = people.filter((person) => byPerson.has(person.id)).sort((a, b) => byPerson.get(b.id) - byPerson.get(a.id))
   const missing = people.filter((person) => person.active && !byPerson.has(person.id))

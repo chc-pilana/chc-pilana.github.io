@@ -12,6 +12,7 @@ import { employeeFilter, SearchBox } from './employee-search'
 import { Avatar, Brand, CampusArt } from './visuals'
 import { AccountDialog, CaptureDialog, EmployeeDialog, EmployeeLoginDialog, EmployeeStatusDialog, HelpDialog, PasswordHelpDialog, ShiftDialog } from './dialogs'
 import { AdminBreakdown, CalendarPage } from './attendance'
+import { dailyWorkedMilliseconds } from './attendance-time.mjs'
 import './styles.css'
 
 const links = [
@@ -141,7 +142,7 @@ function App() {
   if (pending) return <main className="loading-page"><Brand /><p role="status">{t('Opening attendance portal…')}</p></main>
   if (recovery && !profile) return <main className="loading-page"><Brand /><p role="alert">{errorText(recovery)}</p><button className="button primary" onClick={() => { setPending(true); setRetry((value) => value + 1) }}>{t('Retry')}</button></main>
   if (!profile) return <SignIn message={message} onPreview={(role) => { sessionStorage.setItem('pilana-preview-role', role); setProfile(previewProfile(role)) }} />
-  return <Portal key={profile.id} profile={profile} onSignOut={async () => {
+  return <Portal key={profile.id} profile={profile} onPasswordChanged={() => setProfile((current) => ({ ...current, must_change_password: false }))} onSignOut={async () => {
     if (supabase) {
       const { error } = await supabase.auth.signOut({ scope: 'local' })
       if (error) throw error
@@ -177,7 +178,7 @@ function Sidebar({ profile, page, navigate, open, close, dialog, signOut }) {
 }
 
 function AttendanceHero({ open, ready, setDialog, now }) {
-  const { t, time, locale } = useLanguage()
+  const { t, time, date, locale } = useLanguage()
   const day = new Intl.DateTimeFormat(locale, { timeZone, weekday: 'long', day: 'numeric', month: 'long' }).format(now)
   const [clock, period] = time(now).split(' ')
   return <section className="hero" aria-labelledby="mark-attendance">
@@ -188,32 +189,32 @@ function AttendanceHero({ open, ready, setDialog, now }) {
       <h2 id="mark-attendance">{t('Mark your attendance')}</h2>
       <p>{t('Take a photo at the hospital gate to start or end your shift.')}</p>
       <div className="hero-actions">
-        <button className="button hero-start" disabled={!ready || Boolean(open)} onClick={() => setDialog({ action: 'start' })}><DoorOpen size={18} /> {t('Start shift')}</button>
-        <button className="button hero-end" disabled={!ready || !open} onClick={() => setDialog({ action: 'end' })}><DoorClosed size={18} /> {t('End shift')}</button>
+        <button className={`button ${open ? 'hero-inactive' : 'hero-active'}`} aria-describedby="shift-action-state" disabled={!ready || Boolean(open)} onClick={() => setDialog({ action: 'start' })}><DoorOpen size={18} /> {t('Start shift')}</button>
+        <button className={`button ${open ? 'hero-active' : 'hero-inactive'}`} aria-describedby="shift-action-state" disabled={!ready || !open} onClick={() => setDialog({ action: 'end' })}><DoorClosed size={18} /> {t('End shift')}</button>
       </div>
-      {open && <div className="hero-live"><span /> {t('Your shift started at {time} IST', { time: time(open.started_at) })}</div>}
+      <div id="shift-action-state" className="hero-live">{ready ? open ? <><span />{t('Shift started on {date} at {time} IST. End it before starting another.', { date: date(open.started_at), time: time(open.started_at) })}</> : t('No open shift. Start a shift when you arrive.') : t('Attendance actions are unavailable until records load successfully.')}</div>
     </div>
   </section>
 }
 
 function Stats({ data, reportEnd, isAdmin, now, showLogs }) {
-  const { t, time, hours } = useLanguage()
+  const { t, time, date, hours } = useLanguage()
   const unique = (shifts) => new Set(shifts.map((shift) => shift.employee_id)).size
   const present = unique(data.shifts)
   const onDuty = unique(data.shifts.filter((shift) => shiftStatus(shift, reportEnd) === 'On duty'))
   const completed = data.shifts.filter((shift) => shiftStatus(shift, reportEnd) === 'Completed')
   const checkedIn = new Set(data.shifts.map((shift) => shift.employee_id))
   const missing = data.people.filter((person) => person.active && !checkedIn.has(person.id)).length
-  const millis = completed.reduce((sum, shift) => sum + (new Date(shift.ended_at) - new Date(shift.started_at)), 0)
+  const millis = dailyWorkedMilliseconds(data.shifts, dayKey(now), now)
   const cards = isAdmin ? [
-    ['Present today', present, 'Staff checked in', UserRoundCheck, 'blue'],
+    ['Present today', present, 'Staff with shifts overlapping today', UserRoundCheck, 'blue'],
     ['On duty', onDuty, 'Staff with an open shift', Clock3, 'amber'],
     ['Completed shifts', completed.length, 'Shifts checked out today', CircleCheck, 'teal'],
     ['No check-in', missing, 'Active employees with no shift', UserRoundMinus, 'rose'],
   ] : [
-    ['Shift status', t(data.open ? 'On duty' : 'Off duty'), data.open ? t('Since {time} IST', { time: time(data.open.started_at) }) : 'No open shift', Clock3, 'blue'],
+    ['Shift status', t(data.open ? 'On duty' : 'Off duty'), data.open ? t('Since {date} at {time} IST', { date: date(data.open.started_at), time: time(data.open.started_at) }) : 'No open shift', Clock3, 'blue'],
     ['Completed shifts', completed.length, 'Shifts checked out today', CircleCheck, 'teal'],
-    ['Hours worked', hours(0, millis + (data.open ? now - new Date(data.open.started_at) : 0)), 'Hours across today’s shifts', History, 'amber'],
+    ['Hours worked today', hours(0, millis), 'Time worked since midnight IST', History, 'amber'],
   ]
   return <section className={`stats${isAdmin ? '' : ' personalized-stats'}`} aria-label={t('Today’s attendance summary')}>
     {cards.map(([label, value, detail, Icon, tone], index) => {
@@ -231,7 +232,7 @@ function Status({ value }) {
 
 function AttendanceTable({ rows, isAdmin, reportEnd, now, select, loading }) {
   const { t, time, date, hours, personName, designation } = useLanguage()
-  return <div className="table-wrap"><table>
+  return <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Shift records')}><table>
     <thead><tr>{isAdmin && <th scope="col">{t('Employee')}</th>}<th scope="col">{t('Check-in')}</th><th scope="col">{t('Check-out')}</th><th scope="col">{t('Shift hours')}</th><th scope="col">{t('Status')}</th><th scope="col" className="table-photo">{t('Photos')}</th></tr></thead>
     <tbody>{rows.map(({ shift, person }, index) => {
       const status = shiftStatus(shift, reportEnd)
@@ -239,7 +240,7 @@ function AttendanceTable({ rows, isAdmin, reportEnd, now, select, loading }) {
       return <tr key={shift.id}>
         {isAdmin && <td><div className="employee-cell"><Avatar person={person} index={index} /><div><strong>{personName(person)}</strong><small>#{person.employee_number} · {designation(person)}</small></div></div></td>}
         <td>{time(shift.started_at)}{dayKey(shift.started_at) !== dayKey(new Date(reportEnd).getTime() - 1) && <small>{date(shift.started_at)}</small>}</td>
-        <td className={end ? '' : 'muted'}>{time(end)}</td>
+        <td className={end ? '' : 'muted'}>{time(end)}{end && dayKey(end) !== dayKey(shift.started_at) && <small>{date(end)}</small>}</td>
         <td className="hours">{hours(shift.started_at, end || Math.min(now.getTime(), new Date(reportEnd).getTime()))}</td>
         <td><Status value={status} />{[shift.start_location_status, shift.end_location_status].includes('outside_gate') && <small className="location-alert">{t('Outside 500 m gate area')}</small>}{[shift.start_location_status, shift.end_location_status].includes('location_unavailable') && <small className="location-alert">{t('Location unavailable')}</small>}</td>
         <td className="table-photo"><button className="icon-button photo-button" aria-label={t('View shift photos for {name}', { name: personName(person) })} title={t('View shift photos')} onClick={() => select({ shift, person })}><Camera size={18} strokeWidth={1.75} /></button></td>
@@ -261,18 +262,18 @@ function EmployeeTable({ people, select }) {
   const current = Math.min(page, Math.max(0, Math.ceil(filtered.length / 10) - 1))
   return <section className="panel">
     <header className="panel-header"><div><h2>{t('Staff directory')}</h2><p>{t('{count} staff records', { count: people.length })}</p></div><SearchBox value={search} change={(value) => { setSearch(value); setPage(0) }} /></header>
-    <div className="table-wrap"><table><thead><tr>{['Employee ID', 'Employee', 'Designation / Post', 'Role', 'Status', 'Action'].map((label) => <th key={label} scope="col">{t(label)}</th>)}</tr></thead>
+    <div className="table-wrap" tabIndex={0} role="region" aria-label={t('Staff directory')}><table><thead><tr>{['Employee ID', 'Employee', 'Designation / Post', 'Role', 'Status', 'Action'].map((label) => <th key={label} scope="col">{t(label)}</th>)}</tr></thead>
       <tbody>{filtered.slice(current * 10, (current + 1) * 10).map((person, index) => <tr key={person.id}>
         <td className="hours">{person.employee_number}</td><td><div className="employee-cell"><Avatar person={person} index={index} /><strong>{personName(person)}</strong></div></td><td>{designation(person)}</td><td>{t(person.is_admin ? 'Administrator' : 'Employee')}</td>
         <td><Status value={!person.active ? 'Inactive' : person.auth_user_id ? 'Active' : 'Login pending'} /></td>
-        <td><div className="staff-actions">{person.active && !person.auth_user_id && <button className="text-button" onClick={() => select({ login: person })}>{t('Set up login')}</button>}{person.active && person.auth_user_id && !person.is_admin && <button className="text-button" onClick={() => select({ login: person, reset: true })}>{t('Reset password')}</button>}{!person.is_admin && <button className="text-button" onClick={() => select({ status: person })}>{t(person.active ? 'Deactivate' : 'Reactivate')}</button>}{person.is_admin && person.auth_user_id && '—'}</div></td>
+        <td><div className="staff-actions">{person.active && !person.auth_user_id && <button className="button secondary" onClick={() => select({ login: person })}>{t('Set up login')}</button>}{person.active && person.auth_user_id && !person.is_admin && <button className="button secondary" onClick={() => select({ login: person, reset: true })}>{t('Reset password')}</button>}{!person.is_admin && <button className={`button ${person.active ? 'danger-outline' : 'secondary'}`} onClick={() => select({ status: person })}>{t(person.active ? 'Deactivate' : 'Reactivate')}</button>}{person.is_admin && person.auth_user_id && '—'}</div></td>
       </tr>)}</tbody>
     </table>{!filtered.length && <div className="empty-state"><UsersRound size={27} /><strong>{t('No employees found')}</strong><p>{t('Try a different name, employee ID, or designation.')}</p></div>}</div>
     <Pager page={current} total={filtered.length} size={10} change={setPage} noun="employees" />
   </section>
 }
 
-function Portal({ profile, onSignOut }) {
+function Portal({ profile, onSignOut, onPasswordChanged }) {
   const language = useLanguage()
   const { t, errorText, locale, date } = language
   const [page, setPage] = useState(() => configuredPage(profile))
@@ -327,7 +328,7 @@ function Portal({ profile, onSignOut }) {
 
   function saved(message, employee, passwordChanged = false) {
     setDialog(employee ? { login: employee, autoStart: true } : null)
-    if (passwordChanged) setProfile((current) => ({ ...current, must_change_password: false }))
+    if (passwordChanged) onPasswordChanged()
     setToast(message)
     setRefresh((value) => value + 1)
   }
@@ -368,7 +369,7 @@ function Portal({ profile, onSignOut }) {
         {page === 'employees' && <EmployeeTable people={data.people} select={setDialog} />}
         {page === 'calendar' && <CalendarPage profile={profile} refresh={refresh} showDay={(date) => showLogs('all', date)} />}
         {showAttendance && <section className="panel attendance-panel" aria-label={t(isOverview ? 'Today’s attendance' : 'Shift records')}>
-          <header className="panel-header"><div><h2>{t(isOverview ? 'Today’s attendance' : 'Shift records')}</h2><p>{isOverview ? t(isAdmin ? 'Check-ins and check-outs for today' : 'Your check-ins and check-outs for today') : t('Shifts overlapping {date} · IST', { date: date(`${day}T12:00:00+05:30`) })}</p></div>{isOverview && <button className="text-button panel-link" onClick={() => showLogs()}>{t(isAdmin ? 'View all logs' : 'My shifts')} <ArrowRight size={16} /></button>}</header>
+          <header className="panel-header"><div><h2>{t(isOverview ? 'Today’s attendance' : 'Shift records')}</h2><p>{t('Shifts overlapping {date} · IST', { date: date(`${day}T12:00:00+05:30`) })}</p><p>{t('Includes overnight shifts. Shift hours run from check-in to check-out, or up to the end of the selected day. Daily totals count only time within that day.')}</p></div>{isOverview && <button className="text-button panel-link" onClick={() => showLogs()}>{t(isAdmin ? 'View all logs' : 'My shifts')} <ArrowRight size={16} /></button>}</header>
           <div className="filters">
             {isAdmin && <SearchBox value={search} change={(value) => { setSearch(value); setTablePage(0) }} />}
             <div className="filter-group">

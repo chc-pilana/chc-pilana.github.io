@@ -208,8 +208,9 @@ async function loadPhoto(path, generation, expiresAt) {
   photoCache.set(path, { url, timer, expiresAt })
   return url
 }
-export async function readPhoto(path) {
+export async function readPhoto(path, { retry = false } = {}) {
   if (!path || !supabase) return path
+  if (retry) evictPhoto(path)
   const cached = photoCache.get(path)
   if (cached && cached.expiresAt > Date.now()) return cached.url; if (cached) evictPhoto(path)
   if (photoRequests.has(path)) return photoRequests.get(path)
